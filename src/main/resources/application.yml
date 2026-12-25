@@ -1,0 +1,22 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: vertex-ai-example
+  config:
+    import: "optional:file:./.env[.properties]"
+  ai:
+    model:
+      chat: google-genai
+    google:
+      genai:
+        vertex-ai: true
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          model: ${AI_MODEL:}
+          thinking-level: ${AI_THINKING_LEVEL:}
+  servlet:
+    multipart:
+      max-file-size: 64MB
+      max-request-size: 70MB
