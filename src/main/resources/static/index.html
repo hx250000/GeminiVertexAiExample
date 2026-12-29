@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vertex AI · 接口测试台</title>
+<style>
+  :root {
+    --ink:#19243a; --muted:#63718a; --line:#dfe5ef; --blue:#285ade; --tint:#eff5ff;
+    --mono:ui-monospace, SFMono-Regular, Consolas, monospace;
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink); background:#f4f6fa;
+  }
+  * { box-sizing:border-box }
+  [hidden] { display:none !important }
+  body,h1,h2,p,pre { margin:0 }
+  button,input,textarea { color:inherit; font:inherit }
+  button,a { cursor:pointer }
+  button { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; background:none; padding:0 }
+  button:hover,a { color:var(--blue) }
+  :focus-visible { outline:3px solid #93b5ff; outline-offset:2px }
+  button:disabled { opacity:.55; cursor:default }
+  svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none }
+  code,pre,.method { font-family:var(--mono) }
+  small,.minor { font-size:12px; font-weight:400; color:var(--muted) }
+  .wrap { max-width:1240px; padding:0 32px; margin:auto }
+  header { background:white; border-bottom:1px solid var(--line) }
+  header .wrap,.row,.bar,.tools { display:flex; align-items:center; gap:10px }
+  header .wrap { min-height:72px }
+  .logo { width:34px; height:34px; stroke:none }
+  .brand { font-size:21px; font-weight:700; letter-spacing:-.6px }
+  h1 { font-size:16px; font-weight:550; border-left:1px solid var(--line); padding-left:18px; margin-left:8px }
+  #server { margin-left:auto; font:13px var(--mono); color:#506079 }
+  .wrap > nav { margin:28px 0 20px; display:grid; grid-template-columns:repeat(4,1fr); gap:12px }
+  .endpoint,.panel { background:white; border:1px solid var(--line); border-radius:13px; box-shadow:0 2px 4px #243d7005 }
+  .endpoint { flex-direction:column; align-items:stretch; padding:17px 18px; min-width:0; text-align:left }
+  .endpoint:hover { border-color:#9cb5ee }
+  .endpoint[aria-pressed=true] { border-color:#4273ee; box-shadow:inset 0 0 0 1px #4273ee; background:var(--tint) }
+  .endpoint .row { font-size:15px; font-weight:600 }
+  .endpoint[aria-pressed=true] .row { color:var(--blue) }
+  .endpoint[aria-pressed=false] svg { visibility:hidden }
+  .endpoint svg,.push { margin-left:auto }
+  .method { color:#6742bd; background:#f0eafe; font-size:12px; padding:1px 7px; border-radius:5px }
+  .get { color:#08735a; background:#dcf6ee }
+  .endpoint code { font-size:12px; color:#586781; overflow-wrap:anywhere }
+  .workspace { display:grid; grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr); gap:20px; align-items:start; margin-bottom:40px }
+  .results { align-self:stretch; display:flex; flex-direction:column }
+  #response { flex:1; display:flex; flex-direction:column }
+  #empty,#output { flex:1 }
+  .panel { overflow:hidden }
+  .bar { padding:0 22px; min-height:58px; border-bottom:1px solid #e8ecf3 }
+  h2 { font-size:16px; font-weight:600 }
+  h2 svg { color:var(--blue); width:20px; height:20px }
+  .bar button,.tools button { font-size:13px }
+  .bar button svg,.tools svg { width:15px; height:15px }
+  #fields { border:0; margin:0; min-width:0; padding:20px 22px 0 }
+  #description { font-size:13px; color:var(--muted); margin-bottom:20px }
+  .label { font-weight:600; margin-bottom:8px }
+  .label code { color:var(--muted); font-weight:400; font-size:13px }
+  #required { color:#cf4051; margin-left:-5px }
+  textarea,input[type=text] { display:block; padding:12px 14px; width:100%; border-radius:8px; border:1px solid #d3daE6; background:white }
+  textarea { resize:vertical; min-height:112px; line-height:1.7 }
+  textarea:focus,input[type=text]:focus { outline:none; border-color:#7da3ff; box-shadow:0 0 0 3px #edf3ff }
+  .examples { flex-wrap:wrap; gap:8px; margin:10px 0 24px }
+  .examples button { font-size:12px; border-radius:6px; padding:4px 10px; background:#f1f4f9; color:#465977 }
+  .examples button:hover { color:var(--blue); background:var(--tint) }
+  #drop { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    min-height:118px; background:#fafbfe; border:1px dashed #b6c4da; border-radius:9px; font-size:13px }
+  #drop:hover,#drop.drag,#drop:focus-within { border-color:var(--blue); background:var(--tint) }
+  #drop svg { color:var(--blue); width:25px; height:25px; margin-bottom:3px }
+  #drop input { position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer }
+  #drop b { color:var(--blue); font-weight:500 }
+  .file { padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; overflow-wrap:anywhere }
+  .file small,.file button { flex:none }
+  .file button { padding:3px }
+  .hint { margin-top:10px; font-size:13px; color:var(--muted); overflow-wrap:anywhere }
+  .actions { padding:24px 22px 20px; text-align:center }
+  #send { border-radius:8px; background:var(--blue); color:white; width:100%; font-weight:600; font-size:15px; min-height:46px }
+  #send:hover { background:#1c4bce }
+  #send small { color:#e0eaff; font-size:12px; padding-left:10px; margin-left:5px; border-left:1px solid #ffffff50 }
+  #send.busy { background:#465977 }
+  #cost { display:block; margin-top:10px }
+  .terminal { background:#172236; color:#edf3ff; border-color:#172236; margin-bottom:18px }
+  .terminal .bar { min-height:50px; border-color:#ffffff17 }
+  .terminal h2 { font-size:14px }
+  .terminal h2 svg { color:#98b5ea }
+  .terminal button { color:#c5d2e8 }
+  .terminal button:hover { color:white }
+  pre { font:13px/1.8 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; overflow:auto; tab-size:2 }
+  #curl { padding:18px 22px 22px; min-height:105px; max-height:250px; color:#b8c8df }
+  #curl .command { color:#9fc2ff }
+  #curl .string { color:#91e5cb }
+  #curlNote { color:#bbc8dd; font-size:12px; padding:0 22px 16px }
+  .tools { padding:0 22px; border-bottom:1px solid #e8ecf3; gap:20px; color:var(--muted) }
+  .tools button { padding:12px 0 10px; border-bottom:2px solid transparent }
+  .tools button[aria-pressed=true] { color:var(--blue); border-color:var(--blue); font-weight:600 }
+  #metrics { font:12px var(--mono); color:var(--muted); flex-wrap:wrap; justify-content:end }
+  #status { color:#047856; background:#def7ee; padding:4px 7px; border-radius:5px }
+  #status.error,.error { color:#b72d39 }
+  #status.error { background:#ffeff1 }
+  .empty { min-height:242px; display:grid; align-content:center; justify-items:center; gap:12px; color:var(--muted); text-align:center; padding:22px }
+  .empty svg { width:94px; height:70px; stroke-width:1.6; color:#839cc3 }
+  #output { padding:18px 22px; min-height:242px; max-height:520px }
+  #downloads:not(:empty) { padding:12px 22px; border-top:1px solid var(--line) }
+  #downloads .file:last-child { border:0 }
+  #downloads button { color:var(--blue) }
+  #downloads img { display:block; max-width:100%; max-height:280px; margin:10px auto; border-radius:6px }
+  #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); padding:9px 18px; border-radius:8px; color:white; background:#19243a }
+  @media(max-width:1000px) {
+    .wrap { padding:0 18px }
+    .wrap > nav { grid-template-columns:repeat(2,1fr) }
+    .endpoint { padding:12px 14px; gap:4px }
+    .workspace { gap:14px }
+    .tools { gap:14px }
+  }
+  @media(max-width:800px) {
+    .workspace { grid-template-columns:minmax(0,1fr) }
+    header .wrap { min-height:60px }
+    .wrap > nav { margin:16px 0; gap:8px }
+    .empty,#output { min-height:185px }
+  }
+  @media(max-width:540px) {
+    .wrap { padding:0 12px }
+    .brand { font-size:17px }
+    .logo { width:27px }
+    h1 { padding-left:10px; margin:0; font-size:14px }
+    #server { font-size:10px; overflow-wrap:anywhere }
+    #server svg,#hintKey { display:none }
+    .endpoint { padding:10px }
+    .endpoint .row { gap:5px; font-size:13px }
+    .endpoint svg { display:none }
+    .endpoint code { font-size:10px }
+    .method { font-size:10px }
+    .bar,#fields,.actions,.tools,#output,#curl { padding-inline:14px }
+    .tools { gap:12px }
+    .tools button { font-size:12px }
+    .tools button span { display:none }
+    #metrics { gap:5px; font-size:11px }
+    textarea,input[type=text] { font-size:16px }
+  }
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path stroke="white" stroke-width="2.3" d="m7.5 12 3 3 6-6"/></symbol>
+</svg>
+<header>
+  <div class="wrap">
+    <svg viewBox="0 0 36 36" class="logo" aria-hidden="true">
+      <path fill="#285ade" d="M2 26 15 4q3-5 6 0l3 5-13 22H5q-5 0-3-5"/>
+      <path fill="#659bfd" d="m25 11 9 15q2 5-3 5h-6l-5-9z"/>
+      <path fill="#2347b7" d="m14 31 4.5-7.5L23 31z"/>
+    </svg>
+    <span class="brand">Vertex AI</span><h1>接口测试台</h1>
+    <div id="server" class="row"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="7" rx="2"/><rect x="2" y="13" width="20" height="7" rx="2"/><path d="M6 7.5h1M6 16.5h1"/></svg><span id="host"></span></div>
+  </div>
+</header>
+<main class="wrap">
+  <nav aria-label="选择接口">
+    <button class="endpoint" data-kind="chat">
+      <span class="row"><span class="method">POST</span>聊天与文件生成<svg><use href="#check"/></svg></span>
+      <code>/api/chat</code>
+    </button>
+    <button class="endpoint" data-kind="ai">
+      <span class="row"><span class="method">POST</span>结构化响应<svg><use href="#check"/></svg></span>
+      <code>/api/test/chat/airesponse</code>
+    </button>
+    <button class="endpoint" data-kind="test">
+      <span class="row"><span class="method get">GET</span>快速测试<svg><use href="#check"/></svg></span>
+      <code>/api/test/chat</code>
+    </button>
+    <button class="endpoint" data-kind="file">
+      <span class="row"><span class="method get">GET</span>文件下载<svg><use href="#check"/></svg></span>
+      <code>/api/files/{year}/{month}/{id}</code>
+    </button>
+  </nav>
+  <div class="workspace">
+    <form id="request" class="panel">
+      <div class="bar">
+        <h2 class="row"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>请求参数</h2>
+        <button type="button" id="reset" class="push minor"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>重置</button>
+      </div>
+      <fieldset id="fields">
+        <p id="description"></p>
+        <div id="postFields">
+          <label class="row label" for="prompt">提示词 <code>prompt</code><span id="required">*</span></label>
+          <textarea id="prompt" placeholder="输入提示词，或选择下方示例…" rows="4">你好，请用一句话介绍你自己。</textarea>
+          <div class="row examples">
+            <small>示例</small>
+            <button type="button" data-prompt="请总结附件的内容，提炼出三个关键点。">总结附件</button>
+            <button type="button" data-prompt="请生成一份北京两日游攻略，按天列出景点和交通方式，导出为 Markdown 文件。">生成文档</button>
+            <button type="button" data-prompt="请生成一份 XLSX 预算表，分别在交通和餐饮两个工作表中列出示例支出。">生成表格</button>
+            <button type="button" data-prompt="请生成一张 16:9 的北京夜景 PNG 壁纸。">生成图片</button>
+          </div>
+          <div class="row label">附件 <code>files</code><small>可选 · 支持多选</small></div>
+          <label id="drop">
+            <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 14v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>
+            <span><b>点击上传</b> 或拖放文件到这里</span>
+            <small>单个文件 ≤ 64 MB，整个请求 ≤ 70 MB</small>
+            <input type="file" id="picker" multiple aria-label="选择附件">
+          </label>
+          <div id="attachments"></div>
+        </div>
+        <div id="fileFields" hidden>
+          <label class="row label" for="path">文件路径 <code>fileUrl</code></label>
+          <input type="text" id="path" placeholder="/api/files/2026/12/文件 UUID" spellcheck="false">
+          <p class="hint">可在 UUID 后追加实际扩展名，如 <code>.png</code> 或 <code>.xlsx</code>。扩展名不匹配时返回 404。</p>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" id="send"><svg viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 3-9-3-9Zm3 9h15"/></svg><span id="sendLabel">发送请求</span><small id="hintKey">⌘ / Ctrl + Enter</small></button>
+        <small id="cost">发送将调用模型，可能产生费用</small>
+        <p id="local" class="hint" hidden>请启动项目并访问 <a href="http://localhost:8083/">http://localhost:8083/</a> 发送请求。</p>
+      </div>
+    </form>
+    <div class="results">
+      <section class="panel terminal">
+        <div class="bar">
+          <h2 class="row"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m10 0h6"/></svg>cURL 预览</h2>
+          <button class="push" data-copy="curl"><svg><use href="#copy"/></svg>复制</button>
+        </div>
+        <pre id="curl"></pre>
+        <p id="curlNote" hidden>浏览器只提供文件名。请在附件所在目录执行，或替换为实际文件路径。</p>
+      </section>
+      <section class="panel" id="response">
+        <div class="bar">
+          <h2 class="row"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18"/></svg>响应结果</h2>
+          <div class="row push" id="metrics" role="status"></div>
+        </div>
+        <div class="tools" role="group" aria-label="查看响应">
+          <button data-view="raw">原始响应</button>
+          <button data-view="pretty">格式化</button>
+          <button data-view="headers">响应头</button>
+          <button data-view="sent">本次 cURL</button>
+          <button class="push" data-copy="output" aria-label="复制当前内容"><svg><use href="#copy"/></svg><span>复制</span></button>
+        </div>
+        <div class="empty" id="empty">
+          <svg viewBox="0 0 96 70" aria-hidden="true">
+            <path d="M6 58h83M21 64h10m5 0h39" stroke="#dce5f3"/>
+            <rect x="19" y="11" width="58" height="47" rx="6" fill="#f1f6ff" stroke="#a9bfdf"/>
+            <path d="M19 24h58M26 18h1m5 0h1m5 0h1" stroke="#a9bfdf"/>
+            <path d="m36 34 7 6-7 6m12 0h11" stroke-width="2.5"/>
+            <path d="M9 26v8m-4-4h8M83 5v10m-5-5h10" stroke="#b3cbf2"/>
+          </svg>
+          <p id="message">等待发送请求</p>
+        </div>
+        <pre id="output" hidden></pre>
+        <div id="downloads"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const endpoints = document.querySelectorAll('.endpoint');
+const tabs = document.querySelectorAll('[data-view]');
+const online = location.protocol === 'http:' || location.protocol === 'https:';
+const base = online ? location.origin : 'http://localhost:8083';
+const descriptions = {
+  chat: '发送提示词和可选附件，查看回答和文件下载地址。',
+  ai: '查看模型解析后的回答和文件描述，跳过实际文件生成。',
+  test: '无需参数。服务端使用固定提示词「test」执行完整聊天流程。',
+  file: '粘贴聊天返回的 fileUrl，或在响应结果中点击「测试下载」。'
+};
+const results = {};
+let kind, method, route, pending;
+let files = [];
+$('host').textContent = online ? location.host : '本地预览';
+$('local').hidden = online;
+$('send').disabled = !online;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function bytes(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 ** 2) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 ** 2).toFixed(2) + ' MB';
+}
+
+function selectEndpoint(button) {
+  kind = button.dataset.kind;
+  method = button.querySelector('.method').textContent;
+  route = button.querySelector('code').textContent;
+  for (const item of endpoints) item.setAttribute('aria-pressed', item === button);
+  $('description').textContent = descriptions[kind];
+  $('postFields').hidden = method !== 'POST';
+  $('fileFields').hidden = kind !== 'file';
+  $('required').hidden = kind !== 'chat';
+  $('reset').hidden = kind === 'test';
+  $('cost').hidden = kind === 'file';
+  preview();
+  showResponse();
+}
+
+function updateFiles() {
+  $('attachments').replaceChildren();
+  files.forEach((file, index) => {
+    const row = element('div', '', 'row file');
+    const remove = element('button', '移除');
+    remove.type = 'button';
+    remove.onclick = () => {
+      files.splice(index, 1);
+      updateFiles();
+    };
+    row.append(element('span', (index + 1) + '. ' + file.name), element('small', bytes(file.size), 'push'), remove);
+    $('attachments').append(row);
+  });
+  preview();
+}
+
+$('picker').onchange = event => {
+  files.push(...event.target.files);
+  event.target.value = '';
+  updateFiles();
+};
+$('drop').ondragover = event => {
+  event.preventDefault();
+  $('drop').classList.add('drag');
+};
+$('drop').ondragleave = () => $('drop').classList.remove('drag');
+$('drop').ondrop = event => {
+  event.preventDefault();
+  $('drop').classList.remove('drag');
+  if (pending) return;
+  files.push(...event.dataTransfer.files);
+  updateFiles();
+};
+for (const button of document.querySelectorAll('[data-prompt]')) {
+  button.onclick = () => {
+    $('prompt').value = button.dataset.prompt;
+    $('prompt').focus();
+    preview();
+  };
+}
+$('reset').onclick = () => {
+  if (kind === 'file') {
+    $('path').value = '';
+  } else {
+    $('prompt').value = $('prompt').defaultValue;
+    files = [];
+  }
+  updateFiles();
+};
+
+// 下载只允许当前服务的文件路径，保留无效日期和 ID 供测试错误响应。
+function filePath(value) {
+  if (typeof value !== 'string') return '';
+  let path = value.trim();
+  if (path.startsWith(base + '/')) path = path.slice(base.length);
+  return /^\/api\/files\/-?\d+\/-?\d+\/[\w-]+(?:\.[\w-]+)?$/.test(path) ? path : '';
+}
+
+function shellQuote(value) {
+  return "'" + value.replaceAll("'", "'\\''") + "'";
+}
+
+// 从同一份表单生成 fetch 请求和可在 POSIX shell 中执行的命令。
+function buildRequest() {
+  const file = kind === 'file';
+  const path = file ? filePath($('path').value) : route;
+  const url = base + (path || route);
+  const parts = [['curl', 'command'], [' -sS ' + (file ? '-D - -OJ' : '-i') + ' -X ' + method + ' '], [shellQuote(url), 'string']];
+  let body;
+  if (method === 'POST') {
+    body = new FormData();
+    body.append('prompt', $('prompt').value);
+    for (const item of files) body.append('files', item);
+    for (const [name, value] of body) {
+      const upload = value instanceof File;
+      // curl -F 的文件路径与外层 shell 分别转义，避免逗号和分号被解析为选项。
+      const field = upload
+        ? name + '=@"./' + value.name.replace(/["\\]/g, '\\$&') + '";type=' + (value.type || 'application/octet-stream')
+        : name + '=' + value;
+      parts.push([' \\\n  ' + (upload ? '-F ' : '--form-string ')], [shellQuote(field), 'string']);
+    }
+  }
+  return {url, body, path, parts, sent: parts.map(([text]) => text).join('')};
+}
+
+function preview() {
+  $('path').setCustomValidity('');
+  $('prompt').setCustomValidity('');
+  const request = buildRequest();
+  $('curl').replaceChildren(...request.parts.map(([text, color]) => element('span', text, color)));
+  $('curlNote').hidden = method !== 'POST' || !files.length;
+  $('path').disabled = kind !== 'file';
+  $('prompt').disabled = method !== 'POST';
+  document.querySelector('[data-copy="curl"]').disabled = !request.path;
+}
+$('request').oninput = preview;
+
+function showView(view) {
+  const result = results[kind];
+  for (const tab of tabs) {
+    const key = tab.dataset.view;
+    tab.setAttribute('aria-pressed', key === view);
+    tab.disabled = result?.[key] == null;
+  }
+  const value = result?.[view];
+  $('output').hidden = value == null;
+  $('empty').hidden = value != null;
+  $('output').textContent = value ?? '';
+  $('output').scrollTop = 0;
+  document.querySelector('[data-copy="output"]').disabled = !value;
+}
+
+function showResponse() {
+  const result = results[kind];
+  $('metrics').replaceChildren();
+  $('downloads').replaceChildren();
+  $('message').textContent = result?.error || (pending ? '正在等待响应…' : '等待发送请求');
+  $('message').classList.toggle('error', !!result?.error);
+  if (result?.status) {
+    const status = element('span', 'HTTP ' + result.status, result.ok ? '' : 'error');
+    status.id = 'status';
+    $('metrics').append(status, element('span', result.ms + ' ms'), element('span', bytes(result.size)));
+    if (result.url) {
+      const save = element('a', '保存原文件 · ' + result.filename);
+      save.href = result.url;
+      save.download = result.filename;
+      save.className = 'row file';
+      $('downloads').append(save);
+      if (result.type === 'image/png') {
+        const image = document.createElement('img');
+        image.alt = 'PNG 文件预览';
+        image.src = result.url;
+        $('downloads').append(image);
+      }
+    }
+    for (const file of result.files) {
+      const path = filePath(file?.fileUrl);
+      if (!path) continue;
+      const row = element('div', '', 'row file');
+      const test = element('button', '测试下载');
+      test.onclick = () => {
+        $('path').value = path;
+        selectEndpoint(document.querySelector('[data-kind="file"]'));
+        $('path').focus();
+      };
+      row.append(element('span', file.fileName || path), element('small', bytes(file.fileSize), 'push'), test);
+      $('downloads').append(row);
+    }
+  }
+  showView('raw');
+}
+for (const tab of tabs) tab.onclick = () => showView(tab.dataset.view);
+
+async function readResponse(response, started) {
+  const blob = await response.blob();
+  const type = blob.type.split(';')[0];
+  const result = {
+    status: response.status, ok: response.ok, ms: Math.round(performance.now() - started),
+    size: blob.size, type, files: [],
+    headers: Array.from(response.headers, ([name, value]) => name + ': ' + value).join('\n')
+  };
+  const download = kind === 'file' && response.ok;
+  if (!download || /^(text\/|application\/(json|xml))/.test(type)) {
+    result.raw = await blob.text();
+    try {
+      const json = JSON.parse(result.raw);
+      result.pretty = JSON.stringify(json, null, 2);
+      if (!download && Array.isArray(json?.data?.files)) result.files = json.data.files;
+    } catch {
+      // 非 JSON 响应保留原文。
+    }
+  } else {
+    const data = new Uint8Array(await blob.slice(0, 512).arrayBuffer());
+    const lines = ['二进制响应 · ' + type + ' · 前 ' + data.length + ' 字节（十六进制）', ''];
+    for (let i = 0; i < data.length; i += 16) {
+      lines.push(Array.from(data.slice(i, i + 16), n => n.toString(16).padStart(2, '0')).join(' '));
+    }
+    result.raw = lines.join('\n');
+  }
+  if (download) {
+    const disposition = response.headers.get('Content-Disposition') || '';
+    result.filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] || 'download';
+    // 仅允许 PNG 内联显示，生成的 HTML 等文件按原字节保存。
+    result.url = URL.createObjectURL(type === 'image/png' ? blob : blob.slice(0, blob.size, 'application/octet-stream'));
+  }
+  return result;
+}
+
+function setBusy(busy) {
+  for (const button of endpoints) button.disabled = busy;
+  $('fields').disabled = $('reset').disabled = busy;
+  $('send').classList.toggle('busy', busy);
+  $('sendLabel').textContent = busy ? '取消请求' : '发送请求';
+  $('hintKey').hidden = busy;
+}
+
+$('request').onsubmit = async event => {
+  event.preventDefault();
+  if (pending) {
+    pending.abort();
+    return;
+  }
+  const request = buildRequest();
+  if (kind === 'file' && !request.path) {
+    $('path').setCustomValidity('请填写 /api/files/年/月/文件ID，可带扩展名。');
+    $('path').reportValidity();
+    return;
+  }
+  if (kind === 'chat' && !$('prompt').value.trim()) {
+    $('prompt').setCustomValidity('请输入提示词。');
+    $('prompt').reportValidity();
+    return;
+  }
+  if (results[kind]?.url) URL.revokeObjectURL(results[kind].url);
+  const result = results[kind] = {sent:request.sent};
+  pending = new AbortController();
+  setBusy(true);
+  showResponse();
+  const started = performance.now();
+  try {
+    const response = await fetch(request.url, {method, body:request.body, signal:pending.signal});
+    Object.assign(result, await readResponse(response, started));
+  } catch (error) {
+    result.error = pending.signal.aborted ? '已取消等待，服务器可能仍在处理。' : '请求失败，请检查服务连接。' + error.message;
+  } finally {
+    pending = null;
+    setBusy(false);
+    showResponse();
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault();
+    if (!pending && online) $('request').requestSubmit();
+  }
+});
+
+let toastTimer;
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.onclick = async () => {
+    const source = $(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(source.textContent);
+      $('toast').textContent = '已复制';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(source);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('toast').textContent = '已选中内容，请按 Ctrl / ⌘ + C 复制';
+    }
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('toast').hidden = true, 2000);
+  };
+}
+for (const button of endpoints) button.onclick = () => selectEndpoint(button);
+selectEndpoint(endpoints[0]);
+</script>
+</body>
+</html>

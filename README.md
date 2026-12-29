@@ -31,6 +31,8 @@ python3 -m pip install -r scripts/requirements.txt
 mvn spring-boot:run
 ```
 
+启动后访问 [http://localhost:8083/](http://localhost:8083/) 即可提问、添加附件、预览生成的 PNG 和下载文件。点击示例可填入提示词，按 Ctrl / ⌘ + Enter 发送。每次请求只包含当前输入和附件。
+
 服务默认监听 [8083 端口](src/main/resources/application.yml)。脚本路径相对于工作目录。Excel 直接调用 `PATH` 中的 `python3`，Word 和 PDF 优先使用 `.venv/bin/python3`，找不到时再调用 `python3`。从 IDE 启动时也要确保进程的 `PATH` 能找到安装了 openpyxl 的解释器。
 
 **PDF 需要可嵌入的中文 TrueType 字体。** [PDF 脚本](scripts/generate_pdf.py)会查找 `scripts/fonts/NotoSansSC-Regular.ttf` 和常见系统字体。若找不到，可在启动服务或运行测试前执行 `export DOCUMENT_PDF_FONT=/实际路径/中文字体.ttf`。该变量由 Python 从进程环境读取，只写入 Spring 的 `.env` 不会传给脚本。
@@ -98,6 +100,10 @@ curl -sS "$base/api/chat" \
 - JSON、XML、HTML、CSV 和 Markdown 以 `text/plain` 发送。其他附件沿用原 MIME 类型，实际能否解析取决于对话模型。可上传 PPT、PPTX 和 CSV，当前不支持生成这些格式。
 
 ## 调试文件生成
+
+启动后打开[接口测试台](http://localhost:8083/index.html)，可分别调用下表中的接口和文件下载接口。页面实时预览 cURL，发送后可查看本次请求的 cURL、HTTP 状态、响应头、原始响应和格式化 JSON。带附件的 cURL 使用相对路径，请在附件所在目录执行或改为实际路径。
+
+点击聊天结果中的「测试下载」可将 `fileUrl` 填入下载表单，按需追加扩展名后发送。二进制响应会展示前 512 字节的十六进制预览，可保存完整文件。
 
 | 接口 | 行为 |
 | --- | --- |

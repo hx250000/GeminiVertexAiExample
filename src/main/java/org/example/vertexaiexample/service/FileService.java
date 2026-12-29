@@ -153,8 +153,8 @@ public class FileService {
 
     public FileSystemResource getFile(int year, int month, UUID id, String extension) {
         if (year < 1 || year > YearMonth.now().getYear() || month < 1 || month > 12) {
-            log.warn("下载年月无效 fileId={} year={} month={}", id, year, month);
-            throw new BusinessException("下载年月无效");
+            log.warn("下载路径无效 fileId={} year={} month={}", id, year, month);
+            throw new BusinessException("下载路径无效");
         }
         YearMonth yearMonth = YearMonth.of(year, month);
         Path directory = outputDir(yearMonth);

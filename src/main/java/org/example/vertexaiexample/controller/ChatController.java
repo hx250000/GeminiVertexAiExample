@@ -23,8 +23,6 @@ public class ChatController {
     @Autowired
     private AiService aiService;
 
-
-
     @PostMapping(value = "/chat",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<ChatResponse> chat(
